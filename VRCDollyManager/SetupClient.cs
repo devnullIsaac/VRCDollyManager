@@ -1,7 +1,5 @@
 ﻿using System.Runtime.ExceptionServices;
 using Avalonia;
-using Avalonia.ReactiveUI;
-using VRCDollyManager.Extensions;
 
 namespace VRCDollyManager;
 
@@ -23,7 +21,6 @@ public static class SetupClient
     private static AppBuilder BuildAvaloniaApp()
     {
         return AppBuilder.Configure<App>()
-            .UsePlatformDetect()
-            .UseReactiveUI();
+            .UsePlatformDetect();
     }
 }

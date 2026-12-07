@@ -1,5 +1,5 @@
 ﻿@using System.Timers
-@using System.Windows.Forms
+@using Avalonia.Input
 @using VRCDollyManager.Services
 @inject IKeypressWatcherService Watcher
 
@@ -70,7 +70,7 @@
         InvokeAsync(StateHasChanged);
     }
     
-    private void SaveKeybind((Keys key, uint modifiers) hotkey)
+    private void SaveKeybind((Key key, uint modifiers) hotkey)
     {
         Watcher.RegisterHotkey(hotkey.key, hotkey.modifiers);
         Refresh();

@@ -19,8 +19,7 @@ public static class DollyExtensions
     
     public static string GetDollyPath()
     {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            "VRChat", "CameraPaths");
+        return Path.Combine(DollyManagerFilePaths.GetVRChatFolder(), "CameraPaths");
     }
     public static string GetTempDollyPath()
     {

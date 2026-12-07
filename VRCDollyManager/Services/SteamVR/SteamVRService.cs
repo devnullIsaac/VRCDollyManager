@@ -1,6 +1,6 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Forms;
 using Valve.VR;
 using VRCDollyManager.Models;
 
@@ -13,6 +13,45 @@ namespace VRCDollyManager.Services.SteamVR
     /// </summary>
     public class SteamVrService : ISteamVrService, IDisposable
     {
+        static SteamVrService()
+        {
+            // On Linux, locate libopenvr_api.so from the Steam runtime (the P/Invoke
+            // declarations in openvr_api.cs bind to "openvr_api", which maps to
+            // libopenvr_api.so through this resolver).
+            if (!OperatingSystem.IsWindows())
+                NativeLibrary.SetDllImportResolver(typeof(OpenVR).Assembly, ResolveOpenVrNative);
+        }
+
+        private static IntPtr ResolveOpenVrNative(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+        {
+            if (libraryName != "openvr_api")
+                return IntPtr.Zero;
+
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var candidates = new List<string>();
+
+            var steamPath = Environment.GetEnvironmentVariable("STEAM_PATH");
+            if (!string.IsNullOrEmpty(steamPath))
+                candidates.Add(Path.Combine(steamPath, "runtime", "lib", "openvr", "libopenvr_api.so"));
+
+            candidates.AddRange(new[]
+            {
+                Path.Combine(home, ".steam", "steam", "runtime", "lib", "openvr", "libopenvr_api.so"),
+                Path.Combine(home, ".local", "share", "Steam", "runtime", "lib", "openvr", "libopenvr_api.so"),
+                "/usr/share/steam/runtime/lib/openvr/libopenvr_api.so",
+                "/usr/lib/steam/runtime/lib/openvr/libopenvr_api.so",
+                "/usr/lib32/steam/runtime/legacy/bin/x86_64/openvr/libopenvr_api.so"
+            });
+
+            foreach (var candidate in candidates)
+            {
+                if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle))
+                    return handle;
+            }
+
+            return NativeLibrary.TryLoad("openvr", assembly, null, out var fallback) ? fallback : IntPtr.Zero;
+        }
+
         /// <summary>
         /// Raised whenever the SteamVR application manifest is added or removed.
         /// The <see cref="SteamVrManifestChangedEvent.IsManifestInstalled"/> flag indicates
@@ -100,7 +139,7 @@ namespace VRCDollyManager.Services.SteamVR
                     return false;
                 }
 
-                string executablePath = Application.ExecutablePath;
+                string executablePath = Environment.ProcessPath!;
                 string executableDir = Path.GetDirectoryName(executablePath)!;
 
                 EVRApplicationError error = OpenVR.Applications.AddApplicationManifest(

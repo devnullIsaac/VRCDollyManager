@@ -1,8 +1,8 @@
-using System.Windows.Forms;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.AspNetCore.Components.WebView;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using VRCDollyManager.Client.ViewModels;
 using VRCDollyManager.Client.Views;
@@ -40,7 +40,6 @@ public class App : Application, IDisposable
         {
             _desktop = desktop;
             _desktop.Exit += Exit;
-            _desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             _desktop.MainWindow = new ClientWindow
             {
                 DataContext = new ClientWindowViewModel()
@@ -53,26 +52,43 @@ public class App : Application, IDisposable
 
     private void Exit(object? sender, EventArgs e)
     {
-        Environment.Exit(0);
+        // WebKitGTK's default web context outlives the window; finalize it before the
+        // runtime calls exit(), otherwise glibc's exit handlers abort inside WebKit.
+        if (OperatingSystem.IsLinux())
+            WebKitShutdown.StopWebKitProcesses();
+
+        try
+        {
+            AppHost?.Dispose();
+            AppHost = null;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Host shutdown during exit failed");
+        }
+
+        if (OperatingSystem.IsLinux())
+            WebKitShutdown.HardExit(0);
+        else
+            Environment.Exit(0);
     }
 
 
     internal static void RunAvaloniaAppWithHosting(string[] args, Func<AppBuilder> buildAvaloniaApp)
     {
         var appBuilder = Host.CreateApplicationBuilder(args);
-        appBuilder.Services.AddWindowsFormsBlazorWebView();
-        appBuilder.Services.AddBlazorWebViewDeveloperTools();
- 
+        appBuilder.Services.AddBlazorWebView();
+
 
         try
         {
-  
             appBuilder.Logging
                 .ClearProviders()
                 .AddSerilog( new LoggerConfiguration()
                 .MinimumLevel.Debug()
                 .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Information)
                 .Enrich.FromLogContext()
+                .WriteTo.Console()
                 .CreateLogger());   
             appBuilder.Services.RegisterServices();
             AppHost = appBuilder.BuildApp();
@@ -82,9 +98,9 @@ public class App : Application, IDisposable
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.ToString(), "VDM Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            Console.WriteLine(ex);
-            Environment.Exit(0);
+            Log.Fatal(ex, "VDM Fatal Error");
+            Console.Error.WriteLine(ex);
+            Environment.Exit(1);
         }
     }
 }

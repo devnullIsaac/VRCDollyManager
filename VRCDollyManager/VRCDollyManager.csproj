@@ -1,45 +1,40 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
-        <TargetFramework>net8.0-windows</TargetFramework>
-        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <TargetFramework>net10.0</TargetFramework>
+        <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</RuntimeIdentifier>
+        <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</RuntimeIdentifier>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <OutputType>WinExe</OutputType>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-        <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-        <PackageIcon>Assets\icon.ico</PackageIcon>
-        <PublishSingleFile>true</PublishSingleFile>
         <ServerGarbageCollection>false</ServerGarbageCollection>
-        <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-        <Version>1.1.0.0</Version>
-        <AssemblyVersion>1.1.1.0</AssemblyVersion>
-        <FileVersion>1.1.1.0</FileVersion>
-
+        <Version>1.2.0.0</Version>
+        <AssemblyVersion>1.2.0.0</AssemblyVersion>
+        <FileVersion>1.2.0.0</FileVersion>
     </PropertyGroup>
+
+    <!-- Windows-only: app manifest (embedded controls/DWM), single-file publish, icons. -->
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <PublishSingleFile>true</PublishSingleFile>
+        <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+        <PackageIcon>Assets\icon.ico</PackageIcon>
+    </PropertyGroup>
+
     <ItemGroup>
         <Compile Remove="DawnCache\**"/>
         <Compile Remove="GPUCache\**"/>
         <Content Remove="DawnCache\**"/>
         <Content Remove="GPUCache\**"/>
-        <AvaloniaResource Include="Assets\icon.ico">
-          <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-        </AvaloniaResource>
         <EmbeddedResource Remove="DawnCache\**"/>
         <EmbeddedResource Remove="GPUCache\**"/>
         <None Remove="DawnCache\**"/>
         <None Remove="GPUCache\**"/>
+        <AvaloniaResource Include="Assets\icon.ico"/>
         <Compile Update="App.axaml.cs">
             <DependentUpon>App.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Desktop\Views\MainWindow.axaml.cs">
-            <DependentUpon>MainWindow.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-        <Compile Update="Desktop\Views\MainWindow.axaml.cs">
-            <DependentUpon>MainWindow.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
         <Compile Update="Client\Views\ClientWindow.axaml.cs">
@@ -48,60 +43,57 @@
         </Compile>
         <Compile Remove="Devices\FTMSDevice.cs"/>
         <Compile Remove="MainWindow.axaml.cs"/>
-        <Content Update="Assets\DollyManagerLogo.ico">
-          <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-          <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-        </Content>
     </ItemGroup>
-    <ItemGroup>
-        <PackageReference Include="Blazicons.FontAwesome" Version="2.3.29" />
-        <PackageReference Include="Blazicons.Lucide" Version="1.5.16"/>
-        <PackageReference Include="Blazored.LocalStorage" Version="4.5.0"/>
-        <PackageReference Include="Dapper" Version="2.1.66"/>
-        <PackageReference Include="Lucide.Blazor.Net" Version="1.1.1"/>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.10"/>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebView" Version="8.0.10"/>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.WindowsForms" Version="8.0.91"/>
 
-        <PackageReference Include="Avalonia" Version="11.1.4"/>
-        <PackageReference Include="Avalonia.Desktop" Version="11.1.4"/>
-        <PackageReference Include="Avalonia.ReactiveUI" Version="11.1.4"/>
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="11.1.4"/>
-        <PackageReference Include="Avalonia.Themes.Simple" Version="11.1.4"/>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.2"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.2"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.1"/>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="9.0.8" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.8" />
-        <PackageReference Include="Serilog" Version="4.3.0" />
-        <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
-        <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.2" />
-        <PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />
-        <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
-        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <ItemGroup>
+        <!-- BlazorWebView serves HostPage from the output directory; force the copy that
+             Microsoft.NET.Sdk.Web normally defers to the static web assets manifest. -->
+        <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Blazicons.FontAwesome" Version="4.0.5"/>
+        <PackageReference Include="Blazicons.Lucide" Version="3.2.13"/>
+        <PackageReference Include="Blazored.LocalStorage" Version="4.5.0"/>
+        <PackageReference Include="Dapper" Version="2.1.100"/>
+        <PackageReference Include="Lucide.Blazor.Net" Version="1.1.3"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView" Version="10.0.15"/>
+
+        <PackageReference Include="Avalonia" Version="12.2.1"/>
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.1"/>
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1"/>
+        <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.1"/>
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15"/>
+        <PackageReference Include="Serilog" Version="4.4.2"/>
+        <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0"/>
+        <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0"/>
+        <PackageReference Include="Serilog.Sinks.Async" Version="2.2.0"/>
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
+        <PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
         <TrimmableAssembly Include="Avalonia.Themes.Fluent"/>
         <TrimmableAssembly Include="Avalonia.Themes.Default"/>
-        <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-        <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.1.4"/>
 
-        <PackageReference Include="OscQueryLibrary" Version="1.1.1"/>
+        <PackageReference Include="OscQueryLibrary" Version="2.0.1"/>
         <PackageReference Include="VRChat.OSCQuery" Version="0.0.7"/>
-        <PackageReference Include="LucHeart.CoreOSC" Version="1.4.0"/>
+        <PackageReference Include="LucHeart.CoreOSC" Version="1.6.0"/>
+    </ItemGroup>
 
-        <Reference Include="System.Windows.Forms" /> <!-- Needed for Windows Clipboard -->
-    </ItemGroup>
+    <!-- Blazor Hybrid host over Avalonia.Controls.WebView (vendored, see third-party/). -->
     <ItemGroup>
-        <_ContentIncludedByDefault Remove="wwwroot\js\lucide-init.js"/>
+        <ProjectReference Include="..\third-party\Avalonia.Controls.WebView\src\Avalonia.Controls.WebView.Blazor\Avalonia.Controls.WebView.Blazor.csproj"/>
     </ItemGroup>
+
     <ItemGroup>
-      <None Remove="manifest.vrmanifest" />
-      <AdditionalFiles Include="manifest.vrmanifest">
-        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      </AdditionalFiles>
-      <None Remove="openvr_api.dll" />
-      <AdditionalFiles Include="openvr_api.dll">
-        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      </AdditionalFiles>
+        <None Include="manifest.vrmanifest">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Include="openvr_api.dll" Condition="'$(OS)' == 'Windows_NT' AND Exists('openvr_api.dll')">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
     </ItemGroup>
 
 </Project>

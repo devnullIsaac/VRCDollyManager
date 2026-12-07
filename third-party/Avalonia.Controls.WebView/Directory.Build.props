@@ -1,0 +1,14 @@
+<Project>
+  <!-- Local build settings for the vendored desktop-only copy. -->
+  <PropertyGroup>
+    <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <LangVersion>preview</LangVersion>
+    <Features>strict</Features>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <SignAssembly>false</SignAssembly>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- CS0067: adapter events unused by the empty desktop fallback implementation -->
+    <NoWarn>$(NoWarn);CS0067</NoWarn>
+  </PropertyGroup>
+</Project>

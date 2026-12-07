@@ -1,7 +1,5 @@
-using ReactiveUI;
-
 namespace VRCDollyManager.Client.ViewModels;
 
-public class ViewModelBase : ReactiveObject
+public class ViewModelBase
 {
 }

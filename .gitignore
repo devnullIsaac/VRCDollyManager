@@ -1,1 +1,12 @@
-﻿/VRCDollyManager/bin/
+﻿bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+publish/
+packaging/flatpak/nuget-packages/
+packaging/flatpak/.build/
+packaging/flatpak/.flatpak-builder/
+packaging/flatpak/repo/
+packaging/flatpak/install-dir/

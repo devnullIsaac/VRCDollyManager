@@ -1,0 +1,73 @@
+{
+    "app-id": "io.github.devnullIsaac.VRCDollyManager",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "51",
+    "sdk": "org.gnome.Sdk",
+    "command": "vrcdollymanager",
+    "cleanup": [
+        "/include",
+        "/lib/debug",
+        "/lib/pkgconfig",
+        "/share/aclocal",
+        "/share/icons/hicolor/scalable",
+        "*.la",
+        "*.a"
+    ],
+    "finish-args": [
+        "--socket=wayland",
+        "--socket=x11",
+        "--share=network",
+        "--device=dri",
+        "--filesystem=xdg-documents/VRChat:rw",
+        "--filesystem=~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw",
+        "--filesystem=~/.local/share/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw",
+        "--filesystem=~/.var/app/com.valvesoftware.Steam/config/.local/share/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw",
+        "--filesystem=~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw",
+        "--env=WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1"
+    ],
+    "modules": [
+        {
+            "name": "dotnet-sdk",
+            "buildsystem": "simple",
+            "build-commands": [
+                "mkdir -p /app/dotnet-sdk && tar --strip-components=1 --no-same-owner -xf ./dotnet-sdk.tar.gz -C /app/dotnet-sdk"
+            ],
+            "cleanup": [
+                "*"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "dest-filename": "dotnet-sdk.tar.gz",
+                    "only-arches": [
+                        "x86_64"
+                    ],
+                    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.104/dotnet-sdk-10.0.104-linux-x64.tar.gz",
+                    "sha256": "6482589eec17b896985e1cececb53f35e5497fa7ce07f89c18585995e4dc7eb3"
+                }
+            ]
+        },
+        {
+            "name": "vrcdollymanager",
+            "buildsystem": "simple",
+            "build-commands": [
+                "printf '<configuration><packageSources><clear/><add key=\"local\" value=\"nuget-packages\"/></packageSources></configuration>' > \"$FLATPAK_BUILDER_BUILDDIR/NuGet.config\"",
+                "/app/dotnet-sdk/dotnet publish VRCDollyManager/VRCDollyManager.csproj -c Release -r linux-x64 --self-contained true -p:UseAppHost=true -p:DebugType=none -p:NuGetAudit=false -p:RestoreConfigFile=\"$FLATPAK_BUILDER_BUILDDIR/NuGet.config\" -o /app/lib/vdm",
+                "mkdir -p /app/bin && printf '#!/bin/sh\\nexec /app/lib/vdm/VRCDollyManager \"$@\"\\n' > /app/bin/vrcdollymanager && chmod 755 /app/bin/vrcdollymanager",
+                "install -Dm644 packaging/flatpak/io.github.devnullIsaac.VRCDollyManager.desktop /app/share/applications/io.github.devnullIsaac.VRCDollyManager.desktop",
+                "install -Dm644 packaging/flatpak/io.github.devnullIsaac.VRCDollyManager.png /app/share/icons/hicolor/256x256/apps/io.github.devnullIsaac.VRCDollyManager.png"
+            ],
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "../../"
+                },
+                {
+                    "type": "dir",
+                    "path": "nuget-packages",
+                    "dest": "nuget-packages"
+                }
+            ]
+        }
+    ]
+}

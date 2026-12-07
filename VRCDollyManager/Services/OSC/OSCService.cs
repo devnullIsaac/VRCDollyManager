@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using LucHeart.CoreOSC;
-using OscQueryLibrary;
 using OscQueryLibrary.Utils;
+using OscQueryLibrary.VR;
 using VRCDollyManager.Models;
 
 namespace VRCDollyManager.Services.OSC;
@@ -13,10 +13,11 @@ public class OscService : IDisposable, IOscService
     public event EventHandler<OSCServiceConnectionEvent>? OnConnectionStateChanged;
     private readonly ILogger<OscService> _logger;
     private readonly CancellationTokenSource _cts;
-    private OscQueryServer? _server;
+    private VrOscQueryServer? _server;
+    private IAsyncDisposable? _foundVrClientSubscription;
     private OscDuplex? _connection;
     private CancellationTokenSource _loopCancellationToken = new();
-    private OscQueryServer? _currentOscQueryServer = null;
+    private VrOscQueryServer? _currentOscQueryServer = null;
     private bool _isConnected;
     private bool _isReconnecting = false;
     public int? ListeningPort { get; private set; } = null;
@@ -80,8 +81,8 @@ public class OscService : IDisposable, IOscService
         try
         {
             if (OperatingSystem.IsBrowser()) return;
-            _server = new OscQueryServer("VDM", IPAddress.Loopback);
-            _server.FoundVrcClient += FoundVrcClient;
+            _server = new VrOscQueryServer("VDM", IPAddress.Loopback);
+            _foundVrClientSubscription = _server.FoundVrClient.SubscribeAsync(FoundVrcClient).AsTask().GetAwaiter().GetResult();
             _server.Start();
             _logger.LogInformation($"OSC Query Server Started");
         }
@@ -93,8 +94,11 @@ public class OscService : IDisposable, IOscService
 
 
 
-    private async Task FoundVrcClient(OscQueryServer oscQueryServer, IPEndPoint ipEndPoint)
+    private async Task FoundVrcClient(IPEndPoint ipEndPoint)
     {
+        var oscQueryServer = _server;
+        if (oscQueryServer == null) return;
+
         _loopCancellationToken.Cancel();
         _loopCancellationToken = new CancellationTokenSource();
         _connection?.Dispose();
@@ -194,7 +198,8 @@ public class OscService : IDisposable, IOscService
 
     private void ReleaseUnmanagedResources()
     {
-        if (_server != null) _server.FoundVrcClient -= FoundVrcClient;
+        _foundVrClientSubscription?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _foundVrClientSubscription = null;
     }
 
     private void Dispose(bool disposing)

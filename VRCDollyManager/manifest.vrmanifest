@@ -5,6 +5,7 @@
 			"app_key": "com.duinrahaic.dollymanager",
 			"launch_type": "binary",
 			"binary_path_windows": "VRCDollyManager.exe",
+			"binary_path_linux": "VRCDollyManager",
 			"is_dashboard_overlay": true,
             "arguments": "--mode vr",
 			"strings": {

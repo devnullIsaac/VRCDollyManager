@@ -1,0 +1,9 @@
+CoCreateInstance
+GetWindowRect
+SetParent
+GetWindowLong
+SetWindowLong
+WaitForSingleObject
+MapViewOfFile
+UnmapViewOfFile
+SHCreateMemStream

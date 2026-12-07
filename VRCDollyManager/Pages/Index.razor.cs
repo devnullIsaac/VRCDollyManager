@@ -1,5 +1,4 @@
-﻿using System.Windows.Forms;
-using Blazicons;
+﻿using Blazicons;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
@@ -32,7 +31,7 @@ public partial class Index : IDisposable
         KeypressService.OnKeyPress += OnKeyPress;
     }
 
-    private void OnKeyPress(object sender, object e)
+    private void OnKeyPress(object? sender, object e)
     {
          Play();
     }

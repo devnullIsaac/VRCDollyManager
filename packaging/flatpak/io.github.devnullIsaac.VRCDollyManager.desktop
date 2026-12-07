@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Dolly Manager
+GenericName=VRChat Dolly Manager
+Comment=Manage, preview and play VRChat camera dolly paths
+Exec=vrcdollymanager
+Icon=io.github.devnullIsaac.VRCDollyManager
+Terminal=false
+Categories=Utility;AudioVideo;
+Keywords=VRChat;Dolly;Camera;
+StartupNotify=true

@@ -1,0 +1,132 @@
+name: build
+
+on:
+  push:
+    branches: [main, feature/dotnet10-linux]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Actions are pinned to a commit SHA (supply-chain: the tag is not
+# immutable) and are all Node.js 24 based - Node 20 is deprecated
+# (forced onto Node 24 since 2025-09-19, removed 2026-09-16).
+# Bump with: gh api repos/OWNER/REPO/git/ref/tags/TAG (verify runs.using: node24)
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Publish
+        shell: pwsh
+        run: ./packaging/windows/build-windows.ps1 -Output publish/win-x64
+
+      - name: Import code-signing certificate
+        if: ${{ vars.ENABLE_WINDOWS_SIGNING == 'true' }}
+        shell: pwsh
+        run: |
+          $pfxPath = "$env:GITHUB_WORKSPACE\sign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [convert]::FromBase64String('${{ secrets.WINDOWS_P12_BASE64 }}'))
+          $pass = ConvertTo-SecureString '${{ secrets.WINDOWS_P12_PASSWORD }}' -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $pass
+          "SIGN_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Remove-Item $pfxPath
+
+      - name: Sign binary
+        if: ${{ vars.ENABLE_WINDOWS_SIGNING == 'true' }}
+        shell: pwsh
+        run: ./packaging/windows/build-windows.ps1 -Output publish/win-x64 -Sign -CertificateThumbprint $env:SIGN_THUMBPRINT
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vrcdollymanager-windows-x64
+          path: |
+            publish/win-x64/VRCDollyManager.exe
+            publish/win-x64/VRCDollyManager.exe.sha512
+
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The manifest pins the .NET SDK used inside the build sandbox, and the
+      # SDK supplies the apphost/runtime pack versions. The offline feed is
+      # built by the SDK installed here, so it must be the same version.
+      - name: Read pinned .NET SDK version
+        id: sdk
+        run: |
+          echo "version=$(sed -n 's|.*dotnet/Sdk/\([0-9.]*\)/.*|\1|p' \
+            packaging/flatpak/io.github.devnullIsaac.VRCDollyManager.json | head -1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ steps.sdk.outputs.version }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      # Warm the offline feed from the (cached) NuGet globals; the flatpak
+      # build itself then restores fully offline.
+      - name: Prepare offline NuGet feed
+        run: packaging/flatpak/prepare-nuget.sh
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8 (node24; v6.2/v6.5 were node20)
+        with:
+          bundle: vrcdollymanager.flatpak
+          manifest-path: packaging/flatpak/io.github.devnullIsaac.VRCDollyManager.json
+          # The action's own artifact upload is off; the upload-artifact
+          # step below publishes the bundle together with its checksum.
+          upload-artifact: false
+          # Caches the flatpak-builder module cache (incl. the dotnet SDK
+          # tarball download) and the installed GNOME runtime/SDK refs, so
+          # repeat runs pull nothing from flathub. Default cache key is
+          # arch + sha256(manifest).
+          cache: true
+
+      - name: Checksum
+        run: sha512sum vrcdollymanager.flatpak > vrcdollymanager.flatpak.sha512
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vrcdollymanager-flatpak
+          path: |
+            vrcdollymanager.flatpak
+            vrcdollymanager.flatpak.sha512
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, flatpak]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            VRCDollyManager.exe
+            VRCDollyManager.exe.sha512
+            vrcdollymanager.flatpak
+            vrcdollymanager.flatpak.sha512

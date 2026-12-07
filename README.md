@@ -48,9 +48,107 @@
 
 ## Installation
 
+### Windows
+
 1. Download the zip file in the latest releases.
 2. Extract it to your desire location.
 3. Run the `DollyManager.exe` file.
+
+### Linux
+
+Dolly Manager runs natively on Linux. VRChat on Linux runs under Steam Play
+(Proton), so the app automatically finds VRChat's `Documents\VRChat` folder
+inside the Steam compatibility prefix (native Steam *and* the Steam Flatpak
+are both detected) — no setup needed. Just:
+
+```bash
+./VRCDollyManager            # self-built binary, see Building below
+```
+
+Notes for Linux:
+
+- **Wayland** is fully supported (the UI renders via an offscreen WebKitGTK
+  surface composited by Avalonia).
+- **Global hotkeys** use the X11 `XGrabKey` mechanism, so they work for
+  X11/XWayland windows (VRChat included). Wayland-native global grabs are not
+  possible by protocol design.
+- Requires `webkit2gtk-4.1` (and its WPE/GTK deps) installed on the system,
+  e.g. `sudo pacman -S webkit2gtk-4.1` on Arch, `libwebkit2gtk-4.1-0` on Debian.
+
+## Building from Source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+The Flatpak build pins its own .NET SDK (module in the manifest) and
+`build-flatpak.sh` checks that your host SDK matches it, because the offline
+NuGet feed is produced by the host SDK and the two must agree on the
+apphost/runtime pack versions. Bump both together when updating .NET.
+
+### Linux — Flatpak (sandboxed package)
+
+The Flatpak is the recommended Linux distribution format: the app runs in a
+Flatpak sandbox with the **bare minimum permissions**:
+
+| Permission | Why |
+|---|---|
+| `socket=wayland`, `socket=x11`, `device=dri` | Show the window (Avalonia on Wayland; WebKitGTK renders through X11 internally) |
+| `share=network` | OSC/OSCQuery on localhost + mDNS discovery of the VRChat client |
+| `filesystem=~/.steam/steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw` | VRChat's `CameraPaths` and this app's database, in the native Steam Proton prefix (VRChat's AppID is 438100) |
+| `filesystem=~/.local/share/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw` | The same folder by its resolved path: `~/.steam/steam` is a symlink to the real Steam root |
+| `filesystem=~/.var/app/com.valvesoftware.Steam/config/.local/share/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw` | The same folder when Steam itself is the Steam Flatpak |
+| `filesystem=~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw` | The same folder when Steam itself is the Steam Flatpak |
+| `filesystem=xdg-documents/VRChat:rw` | Prefixes whose `Documents` is a symlink to the host Documents, and non-Proton installs |
+
+Nothing else is accessible: no general home-directory, download, or config
+access, and **not** the rest of `steamapps/compatdata` — only VRChat's own
+prefix folder, not other games' prefixes.
+
+If VRChat is installed on an extra Steam library (the app finds it through
+`libraryfolders.vdf`), grant that one path to the sandbox as well:
+
+```bash
+flatpak override --user --filesystem=/path/to/library/steamapps/compatdata/438100/pfx/drive_c/users/steamuser/Documents/VRChat:rw \
+    io.github.devnullIsaac.VRCDollyManager
+```
+
+Prerequisites: `flatpak`, `flatpak-builder`, flathub remote.
+
+```bash
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+cd packaging/flatpak
+./build-flatpak.sh --install      # builds and installs for your user
+
+flatpak run io.github.devnullIsaac.VRCDollyManager
+```
+
+Caching: repeated builds re-download nothing. The offline NuGet feed
+(`./nuget-packages`, incremental) and the flatpak-builder cache
+(`./.flatpak-builder`, holding the .NET SDK tarball download and compiled
+modules) are all reused; pass `--no-cache` to force a full rebuild. CI
+mirrors this with NuGet and flatpak-builder/runtime caches.
+
+The bundle is exported to `packaging/flatpak/repo`; to install it on another
+machine:
+
+```bash
+flatpak remote-add --if-not-exists --user vdm-repo /path/to/repo   # directory repo
+flatpak install --user vdm-repo io.github.devnullIsaac.VRCDollyManager
+```
+
+### Windows executable
+
+From a Windows machine (PowerShell):
+
+```powershell
+./packaging/windows/build-windows.ps1                 # self-contained single-file exe + SHA-512 checksum
+./packaging/windows/build-windows.ps1 -SelfContained:$false   # framework-dependent
+./packaging/windows/build-windows.ps1 -ReadyToRun     # faster startup
+```
+
+Output lands in `publish/win-x64/VRCDollyManager.exe` with a
+`VRCDollyManager.exe.sha512` checksum file.
+
 
 ## How To Use
 

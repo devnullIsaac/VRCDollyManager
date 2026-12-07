@@ -1,10 +1,10 @@
-﻿using System.Windows.Forms;
+﻿using Avalonia.Input;
 
 namespace VRCDollyManager.Models;
 
 public class HotkeyConfig
 {
-    public Keys Key { get; set; }
+    public Key Key { get; set; }
     public uint Modifiers { get; set; }
     public bool Enabled { get; set; } = false;
 }
