@@ -9,6 +9,7 @@
 <div align="center">
 
 [Key Features](#key-features) •
+[Downloads](#downloads) •
 [Pre-requisites](#pre-requisites) •
 [How To Use](#how-to-use) •
 [Support](#support) •
@@ -44,26 +45,49 @@
 
 - [VRChat](https://vrchat.com/home/download) - Dolly Manager is designed to work with VRChat.
 - OSC Must be enabled in your VRChat settings. You can do this by going to the VRChat settings and enabling the "Enable OSC" option.
-- Dolly Manager is compiled with the .net runtime to ensure immediate use. 
+- The published packages are self-contained: no .NET runtime needs to be installed.
+
+## Downloads
+
+Every [release](https://github.com/devnullIsaac/VRCDollyManager/releases) ships:
+
+| File | Platform | What it is |
+|---|---|---|
+| `VRCDollyManager.exe` | Windows 10/11 x64 | Single-file, self-contained executable (no installer, no .NET runtime needed) |
+| `vrcdollymanager.flatpak` | Linux x86_64 | Flatpak bundle, self-contained, sandboxed |
+| `*.sha512` | — | SHA-512 checksum for the file next to it |
 
 ## Installation
 
 ### Windows
 
-1. Download the zip file in the latest releases.
-2. Extract it to your desire location.
-3. Run the `DollyManager.exe` file.
+1. Download [`VRCDollyManager.exe`](https://github.com/devnullIsaac/VRCDollyManager/releases/latest/download/VRCDollyManager.exe)
+   and [`VRCDollyManager.exe.sha512`](https://github.com/devnullIsaac/VRCDollyManager/releases/latest/download/VRCDollyManager.exe.sha512).
+2. Verify the checksum:
+   ```powershell
+   certutil -hashfile VRCDollyManager.exe SHA512
+   ```
+   The printed hash must match the contents of `VRCDollyManager.exe.sha512`.
+3. Run `VRCDollyManager.exe`. The binary is unsigned, so SmartScreen may warn
+   on first launch — choose "More info" → "Run anyway".
 
 ### Linux
 
-Dolly Manager runs natively on Linux. VRChat on Linux runs under Steam Play
-(Proton), so the app automatically finds VRChat's `Documents\VRChat` folder
-inside the Steam compatibility prefix (native Steam *and* the Steam Flatpak
-are both detected) — no setup needed. Just:
+Install the Flatpak — it bundles the app, the .NET runtime, and WebKitGTK, and
+declares its (minimal) permissions itself:
 
 ```bash
-./VRCDollyManager            # self-built binary, see Building below
+flatpak install --user ./vrcdollymanager.flatpak
+flatpak run io.github.devnullIsaac.VRCDollyManager
 ```
+
+Download [`vrcdollymanager.flatpak`](https://github.com/devnullIsaac/VRCDollyManager/releases/latest/download/vrcdollymanager.flatpak)
+and [`vrcdollymanager.flatpak.sha512`](https://github.com/devnullIsaac/VRCDollyManager/releases/latest/download/vrcdollymanager.flatpak.sha512)
+first, and verify with `sha512sum -c vrcdollymanager.flatpak.sha512`.
+
+VRChat on Linux runs under Steam Play (Proton), so the app automatically finds
+VRChat's `Documents/VRChat` folder inside the Steam compatibility prefix
+(native Steam *and* the Steam Flatpak are both detected) — no setup needed.
 
 Notes for Linux:
 
@@ -72,8 +96,13 @@ Notes for Linux:
 - **Global hotkeys** use the X11 `XGrabKey` mechanism, so they work for
   X11/XWayland windows (VRChat included). Wayland-native global grabs are not
   possible by protocol design.
-- Requires `webkit2gtk-4.1` (and its WPE/GTK deps) installed on the system,
-  e.g. `sudo pacman -S webkit2gtk-4.1` on Arch, `libwebkit2gtk-4.1-0` on Debian.
+- The sandbox only sees VRChat's own prefix folder — see
+  [the permission table](#linux--flatpak-sandboxed-package) and the
+  `flatpak override` recipe there for extra Steam libraries.
+- Building and running a self-built binary from source is documented under
+  [Building from Source](#building-from-source); a bare binary needs
+  `webkit2gtk-4.1` on the system, e.g. `sudo pacman -S webkit2gtk-4.1` on
+  Arch, `libwebkit2gtk-4.1-0` on Debian.
 
 ## Building from Source
 
